@@ -1,285 +1,161 @@
 <div align="center">
 
-<h1>✋ Hand Frame & Draw</h1>
+<h1>Hand Frame & Draw</h1>
 
-<p><strong>A real-time, gesture-controlled webcam experience built with Python, MediaPipe, and OpenCV.</strong></p>
-
-<p>Create a monochrome camera frame, draw in the air with your index finger, switch colors with an open palm, and reset everything using both hands.</p>
+<p><strong>Real-time hand tracking for camera framing and air drawing.</strong></p>
 
 <p>
-  <img alt="Python 3.14" src="https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white">
-  <img alt="MediaPipe 0.10.35" src="https://img.shields.io/badge/MediaPipe-0.10.35-00A67E?logo=google&logoColor=white">
-  <img alt="OpenCV 5.0" src="https://img.shields.io/badge/OpenCV-5.0-5C3EE8?logo=opencv&logoColor=white">
-  <img alt="Windows" src="https://img.shields.io/badge/Platform-Windows-0078D4?logo=windows11&logoColor=white">
-  <img alt="Local camera processing" src="https://img.shields.io/badge/Camera_processing-Local-2E7D32?logo=shield&logoColor=white">
+  A lightweight Windows desktop demo built with Python, MediaPipe, and OpenCV.
+  Control the entire experience with hand gestures—no mouse or on-screen controls required.
 </p>
 
 <p>
-  <a href="#-fitur-utama">Fitur</a> ·
-  <a href="#-peta-gesture">Gesture</a> ·
-  <a href="#-quick-start">Instalasi</a> ·
-  <a href="#-cara-kerja">Arsitektur</a> ·
-  <a href="#-pengujian">Pengujian</a>
+  <img alt="Python 3.14" src="https://img.shields.io/badge/Python-3.14-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="MediaPipe 0.10.35" src="https://img.shields.io/badge/MediaPipe-0.10.35-00897B?style=flat-square&logo=google&logoColor=white">
+  <img alt="OpenCV 5.0" src="https://img.shields.io/badge/OpenCV-5.0-5C3EE8?style=flat-square&logo=opencv&logoColor=white">
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows11&logoColor=white">
+</p>
+
+<p>
+  <a href="#overview">Overview</a> ·
+  <a href="#gesture-controls">Gestures</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#testing">Testing</a>
 </p>
 
 </div>
 
 ---
 
-## 🎯 Tentang proyek
+## Overview
 
-Hand Frame & Draw adalah demo webcam multimode yang dikendalikan sepenuhnya melalui gestur tangan. Aplikasi dimulai dalam **Mode bingkai**, tempat dua gestur L membentuk area hitam-putih dengan scanline bergerak. Satu telunjuk kemudian dapat mengaktifkan **Mode gambar**, sehingga gerakan ujung jari berubah menjadi garis pada layar.
+Hand Frame & Draw has two interaction modes:
 
-Seluruh frame kamera diproses secara lokal. Kode aplikasi tidak merekam, menyimpan, atau mengirim gambar dari webcam.
-
-## ✨ Fitur utama
-
-- **Pelacakan responsif** — worker kamera hanya menyimpan frame terbaru agar antrean lama tidak menambah latensi.
-- **Frame gesture dinamis** — dua gestur L menentukan ROI hitam-putih secara real time.
-- **Scanner dua arah** — scanline bergerak dari atas ke bawah lalu kembali ke atas di dalam ROI.
-- **Corner-only viewfinder** — batas ROI hanya digambar pada delapan segmen sudut.
-- **Air drawing** — ujung telunjuk mengendalikan kanvas persisten dengan garis ber-outline kontras.
-- **Kontrol hands-free** — satu telapak mengganti warna; dua telapak kembali ke mode awal.
-- **Tahan flicker** — countdown, warna, reset, dan ROI memiliki toleransi terhadap deteksi yang terputus sesaat.
-- **Tampilan minimal** — tanpa landmark, skeleton, label tangan, atau penghitung FPS.
-- **Aman saat berhenti** — kamera, MediaPipe, thread capture, dan jendela OpenCV selalu dibersihkan.
-
-## 🖐️ Peta gesture
-
-| Gesture | Tahan | Mode | Hasil |
-| --- | ---: | --- | --- |
-| Dua tangan membentuk **L + L** | — | Bingkai | Membentuk ROI hitam-putih dengan scanline |
-| **☝️ Satu telunjuk** | 3 detik | Bingkai | Countdown `3 → 2 → 1`, lalu masuk Mode gambar |
-| **☝️ Gerakkan telunjuk** | — | Gambar | Menggambar garis yang mengikuti ujung jari |
-| **🖐️ Satu telapak / 5 jari** | ±0,45 detik | Gambar | Mengganti warna garis satu langkah |
-| **🙌 Dua telapak / 10 jari** | ±0,65 detik | Semua | Membersihkan kanvas dan kembali ke Mode bingkai |
-
-> [!TIP]
-> Setelah mengganti warna, turunkan telapak sebentar sebelum mengulang gesture agar satu gerakan tidak memicu beberapa perubahan.
-
-## 🚀 Quick start
-
-### 1. Persyaratan
-
-| Komponen | Versi / keterangan |
+| Mode | Purpose |
 | --- | --- |
-| Sistem operasi | Windows 10 atau Windows 11 |
-| Python | 3.14.4 |
-| Kamera | Webcam internal atau eksternal |
+| **Frame** | Two L-shaped hand gestures define a monochrome region with a moving scanner line and corner-only viewfinder. |
+| **Draw** | The index fingertip controls a persistent drawing canvas. An open palm changes the line color. |
 
-### 2. Buat virtual environment
+The capture pipeline always keeps the newest camera frame, corrects gesture geometry for the camera aspect ratio, and tolerates brief detection loss. This keeps motion responsive without adding heavy smoothing.
 
-Buka PowerShell di direktori proyek:
+## Gesture controls
+
+| Gesture | Hold time | Result |
+| --- | ---: | --- |
+| Two hands forming **L + L** | — | Create and move the monochrome frame |
+| Index finger only | 3 seconds | Run the `3 → 2 → 1` countdown and enter Draw mode |
+| Move the index finger | — | Draw a line that follows the fingertip |
+| One open palm / 5 fingers | 0.45 seconds | Change the drawing color |
+| Two open palms / 10 fingers | 0.65 seconds | Clear the canvas and return to Frame mode |
+
+Release an open-palm gesture briefly before repeating it. This prevents one hold from triggering multiple actions.
+
+## Installation
+
+Requirements:
+
+- Windows 10 or Windows 11
+- Python 3.14.4
+- Internal or external webcam
+
+Open PowerShell in the project directory, then run:
 
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python main.py
 ```
 
-Jika PowerShell menolak skrip aktivasi, izinkan hanya untuk sesi terminal saat ini:
+If PowerShell blocks virtual-environment activation, allow scripts only for the current terminal session:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Pasang dependensi
+> [!IMPORTANT]
+> Do not install `opencv-python` alongside `opencv-contrib-python`. Both packages provide `cv2` and can conflict.
 
-```powershell
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
+## Configuration
 
-Dependensi utama dipin agar instalasi konsisten:
-
-```text
-mediapipe==0.10.35
-opencv-contrib-python==5.0.0.93
-numpy==2.5.1
-```
-
-> [!WARNING]
-> Jangan memasang `opencv-python` bersamaan dengan `opencv-contrib-python`. Keduanya menyediakan modul `cv2` dan dapat menyebabkan konflik.
-
-### 4. Jalankan aplikasi
-
-```powershell
-python main.py
-```
-
-Konfigurasi default menggunakan kamera `0`, resolusi `640×480`, maksimal dua tangan, dan tampilan mirror.
-
-## ⌨️ Penggunaan CLI
+The default configuration uses camera `0`, resolution `640×480`, two hands, and a mirrored selfie view.
 
 ```powershell
 python main.py --camera 0 --width 640 --height 480 --max-hands 2 --no-mirror
 ```
 
-| Opsi | Default | Keterangan |
+| Option | Default | Description |
 | --- | ---: | --- |
-| `--camera` | `0` | Indeks perangkat kamera |
-| `--width` | `640` | Lebar frame yang diminta |
-| `--height` | `480` | Tinggi frame yang diminta |
-| `--max-hands` | `2` | Jumlah maksimum tangan; minimal `2` |
-| `--no-mirror` | nonaktif | Menonaktifkan tampilan selfie/mirror |
+| `--camera` | `0` | Camera device index |
+| `--width` | `640` | Requested frame width |
+| `--height` | `480` | Requested frame height |
+| `--max-hands` | `2` | Maximum tracked hands; must be at least `2` |
+| `--no-mirror` | off | Disable the mirrored selfie view |
 
-Lihat seluruh opsi:
+Press `Q` or `Esc` to close the application.
 
-```powershell
-python main.py --help
-```
-
-Kontrol keyboard:
-
-- `Q` — keluar dari aplikasi.
-- `Esc` — keluar dari aplikasi.
-
-Klik jendela video terlebih dahulu jika tombol tidak merespons.
-
-## 🧩 Cara kerja
+## Architecture
 
 ```mermaid
 flowchart LR
-    Camera["Webcam"] --> Capture["Latest-frame worker"]
+    Camera["Webcam"] --> Capture["Latest-frame capture"]
     Capture --> Tracker["MediaPipe Hand Landmarker"]
     Tracker --> Classifier["Gesture classifier"]
-    Classifier --> Controller{"Gesture controller"}
-    Controller -->|"L + L"| Frame["Frame mode<br/>Grayscale ROI + scanner"]
-    Controller -->|"Index hold"| Draw["Draw mode<br/>Persistent canvas"]
-    Frame --> Output["OpenCV window"]
-    Draw --> Output
+    Classifier --> Controller{"Interaction state"}
+    Controller --> Frame["Frame mode"]
+    Controller --> Draw["Draw mode"]
+    Frame --> Window["OpenCV output"]
+    Draw --> Window
 ```
 
-### Pipeline rendah latensi
+| Component | Responsibility |
+| --- | --- |
+| `camera_stream.py` | Continuously drains the camera and exposes only the newest frame |
+| `hand_tracker.py` | Loads MediaPipe and converts results into application value objects |
+| `gestures.py` | Classifies finger states using aspect-ratio-aware hand geometry |
+| `interaction.py` | Handles countdowns, gesture debounce, mode changes, and drawing state |
+| `roi_filter.py` | Renders the grayscale ROI, scanner line, and corner frame |
+| `main.py` | Connects capture, tracking, interaction, rendering, and cleanup |
 
-1. `LatestFrameCapture` menguras backend kamera secara kontinu dan hanya mempertahankan frame terbaru.
-2. Frame besar diperkecil untuk inferensi dengan sisi terpanjang maksimal `640` piksel, tanpa mengubah rasio aspek.
-3. MediaPipe menghasilkan 21 landmark untuk setiap tangan.
-4. Geometri gesture dikoreksi terhadap rasio aspek kamera agar konsisten pada 4:3 dan 16:9.
-5. State machine berbasis waktu menangani countdown, debounce, pergantian warna, dan reset.
-6. Hanya crop ROI yang dikonversi ke grayscale; area di luar ROI tidak diproses ulang.
+Large camera frames are downscaled to a maximum inference edge of `640` pixels. Only the active ROI is converted to grayscale, while short dropout windows keep gestures and framing stable during fast movement.
 
-### Mode bingkai
+## Model integrity
 
-Empat ujung jari—ibu jari dan telunjuk dari kedua tangan—menentukan ROI. Delapan garis pendek membentuk sudut viewfinder, sedangkan scanline horizontal memakai pola gelombang segitiga agar bergerak bolak-balik tanpa berkedip. ROI terakhir dipertahankan sekitar `0,14` detik ketika deteksi terlewat sesaat.
-
-### Mode gambar
-
-Gesture telunjuk dipertahankan selama countdown tiga detik. Setelah aktif, setiap posisi `INDEX_FINGER_TIP` ditambahkan ke kanvas. Jarak yang tidak wajar otomatis memulai stroke baru agar pergantian atau deteksi ulang tangan tidak membuat garis liar melintasi layar.
-
-## 📁 Struktur proyek
-
-```text
-hand-tracker/
-├── main.py                 # Loop aplikasi dan overlay status
-├── camera_stream.py        # Worker kamera latest-frame
-├── hand_tracker.py         # Wrapper MediaPipe Hand Landmarker
-├── gestures.py             # Klasifikasi jumlah dan pose jari
-├── interaction.py          # State machine dan kanvas gambar
-├── roi_filter.py           # ROI, grayscale, scanner, corner frame
-├── PRODUCT.md              # Konteks dan prinsip produk
-├── requirements.txt        # Dependensi dengan versi tetap
-├── models/
-│   └── hand_landmarker.task
-└── tests/                  # Unit dan smoke tests
-```
-
-Model `models/hand_landmarker.task` adalah model float16 MediaPipe. SHA-256 yang diharapkan:
+The bundled `models/hand_landmarker.task` file is validated before use. Expected SHA-256:
 
 ```text
 FBC2A30080C3C557093B5DDFC334698132EB341044CCEE322CCF8BCF3607CDE1
 ```
 
-Verifikasi checksum di PowerShell:
+Verify it in PowerShell:
 
 ```powershell
 (Get-FileHash .\models\hand_landmarker.task -Algorithm SHA256).Hash
 ```
 
-## ✅ Pengujian
+## Testing
 
-Jalankan seluruh unit test dan model smoke test:
+Run the complete unit and model smoke-test suite:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Suite pengujian mencakup:
+The suite covers camera concurrency, landmark conversion, aspect-ratio-aware gestures, countdown timing, dropout tolerance, drawing persistence, ROI rendering, and resource cleanup. Manual webcam testing is still recommended because lighting, camera drivers, and backgrounds vary between systems.
 
-- worker kamera dan pembuangan frame lama;
-- konversi landmark dan koreksi rasio aspek;
-- klasifikasi gesture pada berbagai rotasi tangan;
-- countdown dan toleransi dropout;
-- pergantian warna dan reset 10 jari;
-- persistensi, pemutusan, dan pembersihan stroke;
-- grayscale ROI, scanline, dan corner frame;
-- cleanup kamera, tracker, thread, dan jendela;
-- pemuatan model MediaPipe.
+## Troubleshooting
 
-Pengujian webcam manual tetap diperlukan karena hasil dipengaruhi perangkat, driver, pencahayaan, latar belakang, dan izin kamera.
+| Problem | Recommended action |
+| --- | --- |
+| Camera cannot be opened | Close other camera applications, check Windows camera permissions, or try `--camera 1`. |
+| Tracking is unstable | Improve lighting, keep the full hand visible, avoid hand overlap, and use `640×480`. |
+| `cv2` or `mediapipe` is missing | Activate `.venv`, then run `python -m pip install -r requirements.txt`. |
+| Gestures do not trigger | Keep fingers clearly extended or folded and hold the gesture for the documented duration. |
+| Model validation fails | Restore the bundled model and verify its SHA-256 checksum. |
 
-## 🛠️ Troubleshooting
+## Privacy
 
-<details>
-<summary><strong>Kamera tidak dapat dibuka</strong></summary>
-
-1. Tutup aplikasi lain yang menggunakan kamera, seperti Teams, Zoom, atau Camera.
-2. Buka **Settings → Privacy & security → Camera** dan izinkan akses untuk desktop apps.
-3. Coba indeks lain, misalnya `python main.py --camera 1`.
-4. Untuk webcam eksternal, coba port USB lain dan periksa driver di Device Manager.
-
-</details>
-
-<details>
-<summary><strong>Layar hitam atau frame gagal dibaca</strong></summary>
-
-- Pastikan penutup fisik webcam terbuka.
-- Gunakan resolusi yang didukung kamera, misalnya `1280×720` atau `640×480`.
-- Pastikan kamera tidak sedang dikunci aplikasi lain.
-
-</details>
-
-<details>
-<summary><strong>ModuleNotFoundError untuk cv2 atau mediapipe</strong></summary>
-
-Pastikan virtual environment aktif dan paket dipasang melalui interpreter yang sama:
-
-```powershell
-python -m pip install -r requirements.txt
-python -m pip show mediapipe opencv-contrib-python
-```
-
-Jika beberapa distribusi OpenCV pernah terpasang:
-
-```powershell
-python -m pip uninstall opencv-python opencv-python-headless opencv-contrib-python
-python -m pip install -r requirements.txt
-```
-
-</details>
-
-<details>
-<summary><strong>Tracking lambat atau kurang stabil</strong></summary>
-
-- Gunakan pencahayaan yang cukup dan latar belakang yang tidak terlalu ramai.
-- Pastikan seluruh telapak dan jari terlihat.
-- Turunkan resolusi ke `640×480`.
-- Hindari tangan saling menutupi; oklusi penuh tidak dapat dipulihkan dari frame kamera.
-- Tutup aplikasi kamera lain agar driver tidak menambah antrean.
-
-</details>
-
-<details>
-<summary><strong>Filter, countdown, atau pergantian mode tidak aktif</strong></summary>
-
-- **Filter:** bentuk dua gestur L dengan ukuran ROI minimal sekitar 40 piksel.
-- **Countdown:** luruskan hanya telunjuk; lipat ibu jari dan tiga jari lainnya.
-- **Ganti warna:** buka lima jari pada satu tangan dan tahan hingga konfirmasi muncul.
-- **Reset:** tampilkan dua telapak lengkap secara bersamaan.
-- Lepaskan gesture sebentar sebelum mencoba memicunya kembali.
-
-</details>
-
-## 🔒 Privasi
-
-Frame webcam hanya diproses di memori selama aplikasi berjalan. Kode proyek tidak menyimpan atau mengirim video maupun gambar kamera. Dependensi MediaPipe dapat mencoba koneksi telemetri diagnostik miliknya; koneksi tersebut berasal dari runtime pihak ketiga, bukan dari jalur pemrosesan atau pengiriman frame proyek ini.
+Camera frames are processed in memory and are not recorded or transmitted by this project. MediaPipe may attempt its own diagnostic telemetry connection; that behavior comes from the third-party runtime and is separate from the application's frame-processing pipeline.
