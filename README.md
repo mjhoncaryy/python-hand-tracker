@@ -35,7 +35,7 @@ Hand Frame & Draw has two interaction modes:
 | Mode | Purpose |
 | --- | --- |
 | **Frame** | Two L-shaped hand gestures define a monochrome region with a moving scanner line and corner-only viewfinder. |
-| **Draw** | The index fingertip controls a persistent drawing canvas. An open palm changes the line color. |
+| **Draw** | The index fingertip controls a persistent solid-line drawing canvas. An open palm changes the line color. |
 
 The capture pipeline always keeps the newest camera frame, corrects gesture geometry for the camera aspect ratio, and tolerates brief detection loss. This keeps motion responsive without adding heavy smoothing.
 

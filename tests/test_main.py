@@ -331,7 +331,7 @@ class ApplicationLoopTests(unittest.TestCase):
 
         with patch("main.GestureController", return_value=controller), patch(
             "main.DrawingCanvas", return_value=canvas
-        ), patch("main.detect_frame_roi") as detect, patch(
+        ) as canvas_factory, patch("main.detect_frame_roi") as detect, patch(
             "main.apply_grayscale_roi"
         ) as apply_filter:
             run_app(
@@ -343,6 +343,7 @@ class ApplicationLoopTests(unittest.TestCase):
 
         detect.assert_not_called()
         apply_filter.assert_not_called()
+        canvas_factory.assert_called_once_with(cv2_module=cv2, thickness=5)
         self.assertEqual(
             canvas.add_calls,
             [((160, 240), DRAW_COLORS[2], frame.shape)],
@@ -485,7 +486,23 @@ class TemporalROITests(unittest.TestCase):
 
 
 class StatusOverlayTests(unittest.TestCase):
-    def test_countdown_and_mode_status_are_drawn_on_an_independent_copy(self):
+    def test_frame_mode_without_countdown_has_no_status_text_or_panel(self):
+        frame = np.full((240, 320, 3), 128, dtype=np.uint8)
+        update = InteractionUpdate(
+            mode=AppMode.FRAME,
+            countdown=None,
+            color_index=0,
+            index_point=None,
+            color_changed=False,
+            reset_triggered=False,
+        )
+
+        output = draw_status_overlay(frame, update, cv2=cv2)
+
+        self.assertIsNot(output, frame)
+        self.assertTrue(np.array_equal(output, frame))
+
+    def test_countdown_is_only_a_small_centered_number_without_background(self):
         frame = np.full((240, 320, 3), 128, dtype=np.uint8)
         original = frame.copy()
         update = InteractionUpdate(
@@ -501,10 +518,15 @@ class StatusOverlayTests(unittest.TestCase):
 
         self.assertIsNot(output, frame)
         self.assertTrue(np.array_equal(frame, original))
-        self.assertFalse(np.array_equal(output[20:72, 14:306], original[20:72, 14:306]))
-        self.assertFalse(np.array_equal(output[120, 160], original[120, 160]))
+        changed = np.any(output != original, axis=2)
+        changed_y, changed_x = np.where(changed)
+        self.assertGreater(len(changed_x), 0)
+        self.assertLessEqual(int(changed_x.max() - changed_x.min()), 32)
+        self.assertLessEqual(int(changed_y.max() - changed_y.min()), 34)
+        self.assertTrue(np.array_equal(output[120, 205], original[120, 205]))
+        self.assertTrue(np.array_equal(output[20:72, 14:140], original[20:72, 14:140]))
 
-    def test_draw_mode_swatch_uses_current_line_color(self):
+    def test_draw_mode_without_countdown_has_no_overlay(self):
         frame = np.zeros((120, 320, 3), dtype=np.uint8)
         update = InteractionUpdate(
             mode=AppMode.DRAW,
@@ -515,11 +537,9 @@ class StatusOverlayTests(unittest.TestCase):
             reset_triggered=False,
         )
 
-        output = draw_status_overlay(frame, update, cv2=cv2, color_notice=True)
+        output = draw_status_overlay(frame, update, cv2=cv2)
 
-        self.assertTrue(
-            np.array_equal(output[34, 31], np.array(DRAW_COLORS[3], dtype=np.uint8))
-        )
+        self.assertTrue(np.array_equal(output, frame))
 
 
 class CommandLineTests(unittest.TestCase):

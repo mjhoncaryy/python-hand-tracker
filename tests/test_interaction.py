@@ -370,7 +370,6 @@ class DrawingCanvasTests(unittest.TestCase):
             cv2_module=cv2,
             numpy_module=np,
             thickness=1,
-            outline_width=0,
         )
         color = (40, 180, 240)
         canvas.add_point((10, 50), color, frame.shape)
@@ -389,7 +388,6 @@ class DrawingCanvasTests(unittest.TestCase):
             cv2_module=cv2,
             numpy_module=np,
             thickness=1,
-            outline_width=0,
             max_jump_ratio=1.0,
         )
         canvas.add_point((10, 50), (255, 255, 255), frame.shape)
@@ -399,24 +397,23 @@ class DrawingCanvasTests(unittest.TestCase):
 
         self.assertTrue(np.any(output[50, 50]))
 
-    def test_dark_outline_keeps_matching_line_color_visible(self):
+    def test_plain_line_has_no_outline_or_glow(self):
         color = (50, 120, 220)
-        frame = np.full((20, 24, 3), color, dtype=np.uint8)
+        frame = np.full((30, 32, 3), 20, dtype=np.uint8)
         canvas = DrawingCanvas(
             cv2_module=cv2,
             numpy_module=np,
-            thickness=3,
-            outline_color=(18, 18, 18),
-            outline_width=2,
+            thickness=1,
             max_jump_ratio=1.0,
         )
-        canvas.add_point((4, 10), color, frame.shape)
-        canvas.add_point((19, 10), color, frame.shape)
+        canvas.add_point((5, 15), color, frame.shape)
+        canvas.add_point((26, 15), color, frame.shape)
 
         output = canvas.composite(frame)
 
-        self.assertTrue(np.array_equal(output[10, 12], np.array(color)))
-        self.assertLess(int(output[7, 12, 0]), int(frame[7, 12, 0]))
+        self.assertTrue(np.array_equal(output[15, 15], np.array(color)))
+        self.assertTrue(np.array_equal(output[14, 15], frame[14, 15]))
+        self.assertTrue(np.array_equal(output[16, 15], frame[16, 15]))
 
 
 if __name__ == "__main__":

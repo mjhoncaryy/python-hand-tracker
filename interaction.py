@@ -369,21 +369,15 @@ class DrawingCanvas:
         cv2_module: Any | None = None,
         numpy_module: Any | None = None,
         thickness: int = 5,
-        outline_color: tuple[int, int, int] = (18, 18, 18),
-        outline_width: int = 2,
         max_jump_ratio: float = 0.28,
     ) -> None:
         if int(thickness) <= 0:
             raise ValueError("thickness harus lebih besar dari nol.")
-        if int(outline_width) < 0:
-            raise ValueError("outline_width tidak boleh negatif.")
         if not isfinite(float(max_jump_ratio)) or float(max_jump_ratio) <= 0.0:
             raise ValueError("max_jump_ratio harus berupa angka positif yang finite.")
         self._cv2 = cv2_module or _load_cv2()
         self._np = numpy_module or _load_numpy()
         self.thickness = int(thickness)
-        self.outline_color = self._validated_color(outline_color)
-        self.outline_width = int(outline_width)
         self.max_jump_ratio = float(max_jump_ratio)
         self._shape: tuple[int, int] | None = None
         self._layer: Any | None = None
@@ -402,10 +396,6 @@ class DrawingCanvas:
         self._ensure_shape(frame_height, frame_width)
         current = self._validated_point(point, frame_width, frame_height)
         draw_color = self._validated_color(color)
-        line_type = getattr(self._cv2, "LINE_8", 8)
-        outline_line_type = getattr(self._cv2, "LINE_AA", 16)
-        outline_thickness = self.thickness + self.outline_width
-
         if self._last_point is not None:
             jump_distance = hypot(
                 current[0] - self._last_point[0],
@@ -417,26 +407,9 @@ class DrawingCanvas:
                 # of drawing one long diagonal across the existing canvas.
                 self.break_stroke()
 
+        line_type = getattr(self._cv2, "LINE_8", 8)
         if self._last_point is None:
             radius = max(1, self.thickness // 2)
-            if self.outline_width > 0:
-                outline_radius = radius + self.outline_width
-                self._cv2.circle(
-                    self._layer,
-                    current,
-                    outline_radius,
-                    self.outline_color,
-                    -1,
-                    outline_line_type,
-                )
-                self._cv2.circle(
-                    self._mask,
-                    current,
-                    outline_radius,
-                    255,
-                    -1,
-                    outline_line_type,
-                )
             self._cv2.circle(
                 self._layer, current, radius, draw_color, -1, line_type
             )
@@ -444,23 +417,6 @@ class DrawingCanvas:
                 self._mask, current, radius, 255, -1, line_type
             )
         else:
-            if self.outline_width > 0:
-                self._cv2.line(
-                    self._layer,
-                    self._last_point,
-                    current,
-                    self.outline_color,
-                    outline_thickness,
-                    outline_line_type,
-                )
-                self._cv2.line(
-                    self._mask,
-                    self._last_point,
-                    current,
-                    255,
-                    outline_thickness,
-                    outline_line_type,
-                )
             self._cv2.line(
                 self._layer,
                 self._last_point,

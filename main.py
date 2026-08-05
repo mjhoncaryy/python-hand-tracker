@@ -34,13 +34,6 @@ DRAW_COLORS: tuple[tuple[int, int, int], ...] = (
     (53, 230, 163),   # green
     (133, 113, 251),  # coral
 )
-DRAW_COLOR_NAMES: tuple[str, ...] = (
-    "Ungu",
-    "Sian",
-    "Kuning",
-    "Hijau",
-    "Koral",
-)
 
 
 @dataclass(slots=True)
@@ -195,7 +188,7 @@ def _draw_text(
     color: tuple[int, int, int] = (255, 255, 255),
     thickness: int = 1,
 ) -> None:
-    """Draw readable text with a restrained dark outline."""
+    """Draw a compact readable glyph with a dark edge."""
 
     font = getattr(cv2, "FONT_HERSHEY_SIMPLEX", 0)
     line_type = getattr(cv2, "LINE_AA", 16)
@@ -208,11 +201,10 @@ def draw_status_overlay(
     update: InteractionUpdate,
     *,
     cv2: Any,
-    color_notice: bool = False,
 ) -> Any:
-    """Render compact mode, gesture help, color, and countdown feedback."""
+    """Render only a compact countdown number."""
 
-    required = ("rectangle", "putText", "circle", "addWeighted")
+    required = ("putText",)
     if frame is None or not hasattr(frame, "copy") or not all(
         hasattr(cv2, name) for name in required
     ):
@@ -220,70 +212,21 @@ def draw_status_overlay(
 
     output = frame.copy()
     frame_height, frame_width = output.shape[:2]
-    if frame_height < 80 or frame_width < 180:
+    if frame_height < 32 or frame_width < 64:
         return output
-
-    active_color_index = update.color_index % len(DRAW_COLORS)
-    active_color_name = DRAW_COLOR_NAMES[active_color_index]
-    if update.mode is AppMode.DRAW:
-        title = (
-            f"Mode gambar - {active_color_name}"
-            if frame_width >= 360
-            else f"Gambar - {active_color_name}"
-        )
-        if frame_width >= 520:
-            hint = "1 telunjuk: gambar  |  5: warna  |  10: kembali"
-        elif frame_width >= 360:
-            hint = "1: gambar  |  5: warna  |  10: kembali"
-        else:
-            hint = "1 gambar | 5 warna | 10 reset"
-    else:
-        title = "Mode bingkai" if frame_width >= 360 else "Bingkai"
-        if frame_width >= 420:
-            hint = "Bentuk bingkai dengan dua gestur L"
-        elif frame_width >= 260:
-            hint = "Dua gestur L untuk bingkai"
-        else:
-            hint = "2x gestur L"
-
-    panel_right = min(frame_width - 14, 430)
-    overlay = output.copy()
-    cv2.rectangle(overlay, (14, 14), (panel_right, 72), (8, 8, 8), -1)
-    cv2.addWeighted(overlay, 0.72, output, 0.28, 0.0, dst=output)
-
-    active_color = DRAW_COLORS[active_color_index]
-    cv2.circle(output, (31, 34), 7, active_color, -1, getattr(cv2, "LINE_AA", 16))
-    _draw_text(output, title, (47, 40), cv2=cv2, scale=0.58, thickness=1)
-    color_notice_text = (
-        f"Warna garis: {active_color_name}"
-        if frame_width >= 300
-        else f"Warna: {active_color_name}"
-    )
-    _draw_text(
-        output,
-        color_notice_text if color_notice else hint,
-        (27, 61),
-        cv2=cv2,
-        scale=0.43,
-        color=(226, 226, 226),
-        thickness=1,
-    )
 
     if update.countdown is not None:
         center = (frame_width // 2, frame_height // 2)
-        countdown_overlay = output.copy()
-        cv2.circle(countdown_overlay, center, 46, (6, 6, 6), -1)
-        cv2.addWeighted(countdown_overlay, 0.68, output, 0.32, 0.0, dst=output)
         number = str(update.countdown)
         font = getattr(cv2, "FONT_HERSHEY_SIMPLEX", 0)
-        text_size = cv2.getTextSize(number, font, 1.8, 3)[0] if hasattr(
+        text_size = cv2.getTextSize(number, font, 1.05, 2)[0] if hasattr(
             cv2, "getTextSize"
-        ) else (36, 48)
+        ) else (22, 28)
         origin = (
             center[0] - text_size[0] // 2,
             center[1] + text_size[1] // 2,
         )
-        _draw_text(output, number, origin, cv2=cv2, scale=1.8, thickness=3)
+        _draw_text(output, number, origin, cv2=cv2, scale=1.05, thickness=2)
 
     return output
 
@@ -332,7 +275,6 @@ def run_app(
         controller = GestureController(color_count=len(DRAW_COLORS))
         drawing = DrawingCanvas(cv2_module=cv2, thickness=5)
         roi_memory = TemporalROI()
-        color_notice_until_s = float("-inf")
 
         with tracker_factory(
             model_path=config.model_path,
@@ -368,8 +310,6 @@ def run_app(
                     aspect_ratio=frame_width / float(frame_height),
                 )
 
-                if interaction.color_changed:
-                    color_notice_until_s = now + 0.9
                 if interaction.reset_triggered:
                     drawing.clear()
                     roi_memory.clear()
@@ -403,7 +343,6 @@ def run_app(
                     output_frame,
                     interaction,
                     cv2=cv2,
-                    color_notice=now < color_notice_until_s,
                 )
 
                 cv2.imshow(config.window_name, output_frame)
