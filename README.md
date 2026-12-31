@@ -159,4 +159,3 @@ The suite covers camera concurrency, landmark conversion, aspect-ratio-aware ges
 ## Privacy
 
 Camera frames are processed in memory and are not recorded or transmitted by this project. MediaPipe may attempt its own diagnostic telemetry connection; that behavior comes from the third-party runtime and is separate from the application's frame-processing pipeline.
- 
